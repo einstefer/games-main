@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="X-UA-Compatible" content="ie=edge">
+    <meta name="title" content="Lift & Shift Games Collection">
+    <meta name="description" content="Play classic and modern games created by Lift & Shift Foundation interns. Enjoy puzzles, challenges, and entertainment while supporting our non-profit mission.">
+    <link rel="canonical" href="https://games.weliftandshift.org">
+    <meta property="og:title" content="Lift & Shift Games Collection">
+    <meta property="og:description" content="Explore and play games built by Lift & Shift Foundation interns. Fun, challenging, and supporting a good cause.">
+    <meta property="og:image" content="https://www.weliftandshift.org/assets/defaultPreview.jpg">
+    <meta property="og:url" content="https://games.weliftandshift.org">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="Lift & Shift">
+    <meta property="og:locale" content="en_US">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="theme.css">
+    
+    <style>
+        .container {
+            width: 95%;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        
+        .header {
+            text-align: center;
+            margin-bottom: 40px;
+            /*background: #f2efeb;*/
+            background: var(--color-primary);
+            padding: 30px;
+            border-radius: 20px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+        }
+        
+        .games-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 25px;
+            margin-bottom: 40px;
+        }
+        
+        .game-card {
+            /*background: #f2efeb;*/
+            background: var(--color-primary);
+            border-radius: 16px;
+            padding: 25px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+            transition: all 0.3s ease;
+            text-decoration: none;
+            color: inherit;
+            display: block;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .game-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: #000056;
+        }
+        
+        .game-card:hover {
+            transform: translateY(-8px);
+            box-shadow: 0 15px 40px rgba(0, 0, 0, 0.2);
+        }
+        
+        .game-title {
+            font-size: 1.4rem;
+            font-weight: 600;
+            margin: 0 0 10px 0;
+        }
+        
+        .game-description {
+            font-size: 0.95rem;
+            line-height: 1.5;
+            margin: 0;
+        }
+        
+        .game-status {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 500;
+            margin-top: 15px;
+        }
+        
+        .status-ready {
+            background: #d4edda;
+            color: #155724;
+        }
+        
+        .status-coming-soon {
+            background: #fff3cd;
+            color: #856404;
+        }
+        
+        .donation {
+            /*background: #f2efeb;*/
+            background: var(--color-primary);
+            padding: 30px;
+            border-radius: 20px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+            text-align: center;
+            line-height: 1.6;
+        }
+        
+        .donation h3 {
+            margin: 0 0 15px 0;
+        }
+        
+        /* Mobile optimizations */
+        @media (max-width: 768px) {
+            .container {
+                width: 100%;
+                padding: 15px;
+            }
+            
+            .header {
+                padding: 20px;
+                margin-bottom: 30px;
+            }
+            
+            h1 {
+                font-size: 2rem;
+            }
+            
+            .subtitle {
+                font-size: 1.1rem;
+            }
+            
+            .games-grid {
+                grid-template-columns: 1fr;
+                gap: 20px;
+            }
+            
+            .game-card {
+                padding: 20px;
+            }
+            
+            .game-title {
+                font-size: 1.3rem;
+            }
+            
+            .donation {
+                padding: 20px;
+            }
+        }
+        
+        @media (max-width: 480px) {
+            h1 {
+                font-size: 1.8rem;
+            }
+            
+            .games-grid {
+                gap: 15px;
+            }
+            
+            .game-card {
+                padding: 18px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <img src="https://weliftandshift.org/assets/logos/logocenter.png" alt="Logo" class="logo">
+            <h1>Games Collection</h1>
+            <div class="subtitle">Built by Tomorrow's Developers</div>
+            <p class="intro-text">Games created by students in the Lift & Shift Foundation internship program. Puzzles, games, and modern challenges built to give you a daily break and beat back the brain drain.</p>
+        </div>
+        
+        <div class="games-grid">
+            <a href="snake/" class="game-card">
+                <h3 class="game-title">Snake</h3>
+                <p class="game-description">Guide the snake to collect food and grow longer. Don't hit the walls or yourself!</p>
+                <span class="game-status status-ready">Ready to Play</span>
+            </a>
+            
+            <a href="sudoku/" class="game-card">
+                <h3 class="game-title">Sudoku</h3>
+                <p class="game-description">Classic number puzzle game. Fill the 9x9 grid so each row, column, and 3x3 box contains all digits 1-9.</p>
+                <span class="game-status status-ready">Ready to Play</span>
+            </a>
+            
+            <a href="word-hunt/" class="game-card">
+                <h3 class="game-title">Word Hunt</h3>
+                <p class="game-description">Find hidden words in a grid of letters. Search horizontally, vertically, and diagonally!</p>
+                <span class="game-status status-ready">One Puzzle Ready to Play</span>
+            </a>
+
+            <a href="2048/" class="game-card">
+                <h3 class="game-title">2048</h3>
+                <p class="game-description">The classic sliding puzzle game. Combine numbered tiles to reach 2048 and beyond!</p>
+                <span class="game-status status-ready">Ready to Play</span>
+            </a>
+            
+            <a href="stretchle/" class="game-card">
+                <h3 class="game-title">Stretchle</h3>
+                <p class="game-description">A word stretching puzzle game that challenges your vocabulary and pattern recognition skills.</p>
+                <span class="game-status status-ready">Ready to Play</span>
+            </a>
+            
+            <a href="madlibs/" class="game-card">
+                <h3 class="game-title">Mad Libs</h3>
+                <p class="game-description">Create hilarious stories by filling in the blanks with your own words. Perfect for groups or solo fun!</p>
+                <span class="game-status status-ready">Ready to Play</span>
+            </a>
+        </div>
+        
+        <div class="donation">
+            <h3>Play with Purpose</h3>
+            <p>In a world where every major corporation is launching games to boost profits, we're taking a different path. These games fund our non-profit programs. They're designed purely for fun &mdash; no corporate agenda, no therapeutic claims, just quality entertainment by the next generation of developers.<br><br>
+            <b>Support Our Mission</b><br>Play & share • Volunteer • Donate<br><br><a href="https://www.paypal.com/us/fundraiser/charity/3352699" target="_blank" rel="noopener" style="color: #667eea; text-decoration: underline;">Donate here</a>
+            </p>
+        </div>
+    </div>
+</body>
+</html>

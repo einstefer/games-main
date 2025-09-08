@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Snake Game</title>
+    <link rel="stylesheet" href="../theme.css">
+    <style>
+        body {
+            text-align: center;
+        }
+        .touch-btn {
+            width: 60px;
+            height: 60px;
+            font-size: 24px;
+            border-radius: 12px;
+            background: #f0f0f0;
+            color: #333;
+            cursor: pointer;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+            touch-action: manipulation;
+            margin: 5px;
+        }
+        .touch-btn:active {
+            background: #ddd;
+            transform: scale(0.95);
+        }
+        .touch-btn:hover {
+            background: #e0e0e0;
+        }
+        @media (max-width: 480px) {
+            .touch-btn {
+                width: 70px;
+                height: 70px;
+                font-size: 28px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <h1>Snake Game!</h1>
+    <div id="snake-modal" class="modal-overlay" style="display: flex;">
+        <div class="modal" style="position: relative; max-width: 400px; margin: auto;">
+            <h2 id="modal-title">Welcome to Snake!</h2>
+            <div id="modal-content">
+                <p>Use arrow keys or touch controls to move the snake.<br>Eat the red squares to grow. Don't hit the walls or yourself!</p>
+            </div>
+            <div id="modal-score" style="display:none;"></div>
+            <button id="play-button" class="btn btn-primary mt-2 mb-2">Play</button>
+            <div id="share-buttons" class="share-buttons" style="display:none;">
+                <button id="share-twitter" class="btn btn-secondary">Share on Twitter</button>
+                <button id="share-facebook" class="btn btn-secondary">Share on Facebook</button>
+            </div>
+        </div>
+    </div>
+    <canvas id="board" style="max-width: 400px; width: 100%; display: block; margin: 0 auto;"></canvas>
+    <div id="touch-controls" style="display:none; margin: 20px 0;">
+        <div style="display: flex; justify-content: center; margin-bottom: 10px;">
+            <button class="touch-btn" data-dir="up">▲</button>
+        </div>
+        <div style="display: flex; justify-content: center; gap: 20px;">
+            <button class="touch-btn" data-dir="left">◀</button>
+            <button class="touch-btn" data-dir="down">▼</button>
+            <button class="touch-btn" data-dir="right">▶</button>
+        </div>
+    </div>
+    <br>
+    <script src="./script.js"></script>
+</body>
+
+</html>

@@ -1,0 +1,1507 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Word Puzzle Game</title>
+    <style>
+      :root {
+        --primary-color: #2a6178;
+        --secondary-color: #a0d8e9;
+        --background-color: #1a1a1a;
+        --text-color: #ffffff;
+        --cell-size: 50px;
+        --panel-width: 220px;
+      }
+
+      body {
+        font-family: Arial, sans-serif;
+        background-color: var(--background-color);
+        color: var(--text-color);
+        margin: 0;
+        padding: 20px;
+        min-height: 100vh;
+        display: flex;
+        align-items: flex-start;
+        justify-content: center;
+      }
+
+      /* Layout */
+      .app {
+        width: 100%;
+        max-width: 980px;
+        display: flex;
+        gap: 16px;
+        align-items: flex-start;
+      }
+
+      /* Word list (left panel) */
+      .word-panel {
+        width: var(--panel-width);
+        background: rgba(255, 255, 255, 0.06);
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        border-radius: 12px;
+        padding: 12px 12px 6px;
+        display: none; /* hidden until Hint toggles it */
+      }
+      .word-panel.show {
+        display: block;
+      }
+      .word-panel h3 {
+        margin: 4px 0 10px;
+        font-size: 1rem;
+        font-weight: 700;
+        letter-spacing: 0.3px;
+        color: #e9f3f7;
+      }
+      .word-list {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 6px;
+        max-height: 520px;
+        overflow: auto;
+      }
+      .word-item {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 6px 8px;
+        border-radius: 8px;
+        background: rgba(255, 255, 255, 0.04);
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        font-weight: 600;
+        letter-spacing: 0.6px;
+      }
+      .word-item .check {
+        width: 18px;
+        height: 18px;
+        min-width: 18px;
+        border-radius: 4px;
+        border: 2px solid var(--secondary-color);
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 14px;
+        line-height: 1;
+        color: var(--background-color);
+        background: transparent;
+      }
+      .word-item.found {
+        opacity: 0.85;
+        background: rgba(160, 216, 233, 0.15);
+        border-color: rgba(160, 216, 233, 0.5);
+      }
+      .word-item.found .label {
+        text-decoration: line-through;
+        text-decoration-thickness: 2px;
+        color: #cfe9f3;
+      }
+      .word-item.found .check {
+        background: var(--secondary-color);
+        color: #0b2230;
+        border-color: var(--secondary-color);
+      }
+
+      /* Main game area (right) */
+      .game-container {
+        flex: 1;
+        max-width: 700px;
+        width: 100%;
+      }
+
+      .theme-header {
+        background-color: var(--primary-color);
+        border-radius: 10px;
+        padding: 10px;
+        text-align: center;
+        margin-bottom: 16px;
+      }
+
+      .theme-title {
+        font-size: 1.5rem;
+        margin: 0;
+      }
+      .theme-content {
+        font-size: 1.2rem;
+        margin: 0;
+      }
+
+      .theme-word {
+        font-size: 2rem;
+        text-align: center;
+        margin: 18px 0 24px;
+        min-height: 2rem;
+        letter-spacing: 1.2px;
+      }
+
+      .grid-container {
+        display: grid;
+        grid-template-columns: repeat(8, var(--cell-size));
+        gap: 5px;
+        margin: 0 auto;
+        justify-content: center;
+        position: relative;
+      }
+
+      .cell {
+        width: var(--cell-size);
+        height: var(--cell-size);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.5rem;
+        font-weight: bold;
+        user-select: none;
+        border-radius: 50%;
+        position: relative;
+      }
+
+      .cell.selected {
+        background-color: var(--primary-color);
+        color: var(--text-color);
+      }
+      .cell.found {
+        background-color: var(--secondary-color);
+        color: var(--text-color);
+      }
+
+      .line {
+        position: absolute;
+        background-color: var(--secondary-color);
+        transform-origin: 0 50%;
+        height: 8px;
+        border-radius: 4px;
+        z-index: -1;
+      }
+
+      .game-status {
+        margin-top: 16px;
+        text-align: center;
+      }
+      .subtle {
+        opacity: 0.8;
+        font-size: 0.95rem;
+        margin-top: 6px;
+      }
+
+      .hint-button {
+        background-color: var(--primary-color);
+        border: none;
+        color: var(--text-color);
+        padding: 10px 20px;
+        border-radius: 30px;
+        font-size: 1rem;
+        cursor: pointer;
+        margin-top: 16px;
+        margin-right: 8px;
+      }
+
+      .modal {
+        display: none;
+        position: fixed;
+        z-index: 100;
+        left: 0;
+        top: 0;
+        width: 100vw;
+        height: 100vh;
+        background: rgba(0, 0, 0, 0.5);
+        display: flex;
+        justify-content: center;
+        align-items: center;
+      }
+
+      .modal-content {
+        background: #fff;
+        color: #222;
+        padding: 30px 20px;
+        border-radius: 10px;
+        text-align: center;
+        max-width: 90vw;
+        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.2);
+      }
+
+      @media (max-width: 900px) {
+        .app {
+          flex-direction: column;
+          align-items: center;
+        }
+        .word-panel {
+          width: 100%;
+          max-width: 700px;
+        }
+      }
+
+      @media (max-width: 480px) {
+        :root {
+          --cell-size: 40px;
+        }
+        .grid-container {
+          grid-template-columns: repeat(8, var(--cell-size));
+        }
+        .cell {
+          font-size: 1.2rem;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <!-- Start/Splash Modal -->
+    <div id="splash-modal" class="modal" style="display: flex">
+      <div class="modal-content">
+        <h2>Welcome to Word Hunt!</h2>
+        <p>
+          Find all themed words hidden in the grid.<br />Tap adjacent letters to
+          select a word.<br />Use the Hint button to show the word list.
+        </p>
+        <button id="start-btn" class="modal-btn">Start Game</button>
+      </div>
+    </div>
+
+    <!-- End/Game Over Modal -->
+    <div id="end-modal" class="modal" style="display: none">
+      <div class="modal-content">
+        <h2>Congratulations!</h2>
+        <p>You've found all the words!</p>
+        <button id="share-btn" class="modal-btn">Share</button>
+        <button id="restart-btn" class="modal-btn">Restart</button>
+      </div>
+    </div>
+
+    <div class="app">
+      <!-- Left: Word panel (hidden until Hint) -->
+      <aside id="word-panel" class="word-panel">
+        <h3>Words to Find</h3>
+        <ul id="word-list" class="word-list"></ul>
+      </aside>
+
+      <!-- Right: Game -->
+      <div class="game-container">
+        <div class="theme-header">
+          <h1 class="theme-title">TODAY'S THEME</h1>
+          <h2 class="theme-content">Power plants</h2>
+        </div>
+
+        <div class="theme-word">&nbsp;</div>
+        <div class="grid-container" id="puzzle-grid"></div>
+
+        <div class="game-status">
+          <div>
+            <span id="found-count">0</span> of
+            <span id="total-count">8</span> theme words found.
+          </div>
+          <div id="puzzle-number" class="subtle">Puzzle 1 of 50</div>
+        </div>
+
+        <div style="display: flex; justify-content: center; flex-wrap: wrap">
+          <button class="hint-button" id="hint-button">Show Words</button>
+          <button class="hint-button" id="give-up-button">
+            Give Up (Reveal All)
+          </button>
+          <button class="hint-button" id="new-puzzle-button">New Puzzle</button>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      // -------- Game state --------
+      let data;
+      let gridSize;
+      let letters;
+      let words;
+      let selectedCells = [];
+      let currentWord = "";
+      let foundWords = 0;
+
+      // Cycle-through pool
+      let PUZZLE_POOL = [];
+      let currentPuzzleIndex = 0;
+
+      // NEW: flag to suppress the win modal when revealing solutions
+      let suppressWinModal = false;
+
+      // -------- Modals / Buttons / UI --------
+      const splashModal = document.getElementById("splash-modal");
+      const startBtn = document.getElementById("start-btn");
+      const endModal = document.getElementById("end-modal");
+      const shareBtn = document.getElementById("share-btn");
+      const restartBtn = document.getElementById("restart-btn");
+      const hintBtn = document.getElementById("hint-button");
+      const giveUpBtn = document.getElementById("give-up-button");
+      const wordPanel = document.getElementById("word-panel");
+      const wordListEl = document.getElementById("word-list");
+
+      // -------- 50 Themes (all words length ≤ 8) --------
+      const THEME_PACKS = [
+        {
+          title: "Power Plants",
+          words: [
+            "SOLAR",
+            "WIND",
+            "DIESEL",
+            "NUCLEAR",
+            "STEAM",
+            "TURBINE",
+            "BIOMASS",
+            "GEOTHERM",
+            "METHANE",
+            "REACTOR",
+          ],
+        },
+        {
+          title: "Ocean Life",
+          words: [
+            "DOLPHIN",
+            "OCTOPUS",
+            "CORAL",
+            "SEAWEED",
+            "TURTLE",
+            "SHARK",
+            "MANATEE",
+            "SEALION",
+            "RAY",
+            "URCHIN",
+          ],
+        },
+        {
+          title: "Space",
+          words: [
+            "PLANET",
+            "GALAXY",
+            "ASTEROID",
+            "COMET",
+            "NEBULA",
+            "ORBIT",
+            "ROVER",
+            "MODULE",
+            "PHOTON",
+            "QUASAR",
+          ],
+        },
+        {
+          title: "Fruits",
+          words: [
+            "BANANA",
+            "ORANGE",
+            "PAPAYA",
+            "MANGO",
+            "GUAVA",
+            "PEACH",
+            "CHERRY",
+            "LYCHEE",
+            "GRAPES",
+            "APPLE",
+          ],
+        },
+        {
+          title: "Wild Animals",
+          words: [
+            "ELEPHANT",
+            "GIRAFFE",
+            "LEOPARD",
+            "BUFFALO",
+            "ZEBRA",
+            "MONKEY",
+            "RABBIT",
+            "WOLF",
+            "TIGER",
+            "LYNX",
+          ],
+        },
+        {
+          title: "Countries",
+          words: [
+            "FRANCE",
+            "SPAIN",
+            "ITALY",
+            "INDIA",
+            "CHILE",
+            "JAPAN",
+            "NEPAL",
+            "GREECE",
+            "BELGIUM",
+            "AUSTRIA",
+          ],
+        },
+        {
+          title: "World Cities",
+          words: [
+            "PARIS",
+            "LONDON",
+            "BERLIN",
+            "TOKYO",
+            "SEOUL",
+            "DUBLIN",
+            "VIENNA",
+            "MADRID",
+            "ROME",
+            "SYDNEY",
+          ],
+        },
+        {
+          title: "Sports",
+          words: [
+            "SOCCER",
+            "TENNIS",
+            "CRICKET",
+            "HOCKEY",
+            "RUGBY",
+            "BOXING",
+            "FENCING",
+            "SAILING",
+            "SKIING",
+            "CYCLING",
+          ],
+        },
+        {
+          title: "Musical Gear",
+          words: [
+            "GUITAR",
+            "PIANO",
+            "DRUMS",
+            "VIOLIN",
+            "CELLO",
+            "TRUMPET",
+            "TROMBONE",
+            "CLARINET",
+            "OBOE",
+            "FLUTE",
+          ],
+        },
+        {
+          title: "Programming",
+          words: [
+            "PYTHON",
+            "JAVA",
+            "RUBY",
+            "SWIFT",
+            "KOTLIN",
+            "GO",
+            "RUST",
+            "SCALA",
+            "NODEJS",
+            "REACT",
+          ],
+        },
+        {
+          title: "Mathematics",
+          words: [
+            "ALGEBRA",
+            "GEOMETRY",
+            "CALCULUS",
+            "MATRIX",
+            "VECTOR",
+            "THETA",
+            "SIGMA",
+            "GAMMA",
+            "INTEGRAL",
+            "NUMBER",
+          ],
+        },
+        {
+          title: "Chemistry",
+          words: [
+            "ATOM",
+            "MOLECULE",
+            "ION",
+            "ACID",
+            "BASE",
+            "SALT",
+            "CARBON",
+            "OXYGEN",
+            "NITRATE",
+            "SULFUR",
+          ],
+        },
+        {
+          title: "Weather",
+          words: [
+            "RAIN",
+            "STORM",
+            "CLOUD",
+            "SUNNY",
+            "FOGGY",
+            "WINDY",
+            "THUNDER",
+            "SLEET",
+            "HAIL",
+            "DRIZZLE",
+          ],
+        },
+        {
+          title: "Colors",
+          words: [
+            "RED",
+            "BLUE",
+            "GREEN",
+            "YELLOW",
+            "ORANGE",
+            "PURPLE",
+            "INDIGO",
+            "VIOLET",
+            "CYAN",
+            "MAGENTA",
+          ],
+        },
+        {
+          title: "Vehicles",
+          words: [
+            "SEDAN",
+            "COUPE",
+            "MINIVAN",
+            "PICKUP",
+            "TRUCK",
+            "BUS",
+            "SCOOTER",
+            "BICYCLE",
+            "MOTORCAR",
+            "AIRPLANE",
+          ],
+        },
+        {
+          title: "Jobs",
+          words: [
+            "DOCTOR",
+            "NURSE",
+            "TEACHER",
+            "ENGINEER",
+            "LAWYER",
+            "CHEF",
+            "ARTIST",
+            "FARMER",
+            "DENTIST",
+            "PILOT",
+          ],
+        },
+        {
+          title: "Clothing",
+          words: [
+            "SHIRT",
+            "PANTS",
+            "JACKET",
+            "SWEATER",
+            "HOODIE",
+            "DRESS",
+            "SKIRT",
+            "SHORTS",
+            "SNEAKER",
+            "BOOTS",
+          ],
+        },
+        {
+          title: "Furniture",
+          words: [
+            "CHAIR",
+            "TABLE",
+            "SOFA",
+            "COUCH",
+            "DRESSER",
+            "WARDROBE",
+            "CUPBOARD",
+            "BOOKCASE",
+            "OTTOMAN",
+            "DESK",
+          ],
+        },
+        {
+          title: "Tools",
+          words: [
+            "HAMMER",
+            "WRENCH",
+            "PLIERS",
+            "CHISEL",
+            "SAW",
+            "DRILL",
+            "SANDER",
+            "MALLET",
+            "RASP",
+            "LEVEL",
+          ],
+        },
+        {
+          title: "Appliances",
+          words: [
+            "FRIDGE",
+            "OVEN",
+            "STOVE",
+            "TOASTER",
+            "BLENDER",
+            "MICROWAV",
+            "VACUUM",
+            "IRON",
+            "KETTLE",
+            "MIXER",
+          ],
+        },
+        {
+          title: "Shapes",
+          words: [
+            "CIRCLE",
+            "SQUARE",
+            "TRIANGLE",
+            "RHOMBUS",
+            "OVAL",
+            "PENTAGON",
+            "HEXAGON",
+            "OCTAGON",
+            "STAR",
+            "ARC",
+          ],
+        },
+        {
+          title: "Flowers",
+          words: [
+            "ROSE",
+            "TULIP",
+            "ORCHID",
+            "DAISY",
+            "IRIS",
+            "LILIES",
+            "PEONY",
+            "MARIGOLD",
+            "LOTUS",
+            "ASTER",
+          ],
+        },
+        {
+          title: "Trees",
+          words: [
+            "OAK",
+            "MAPLE",
+            "PINE",
+            "CEDAR",
+            "WILLOW",
+            "CYPRESS",
+            "SPRUCE",
+            "BIRCH",
+            "OLIVE",
+            "WALNUT",
+          ],
+        },
+        {
+          title: "Birds",
+          words: [
+            "EAGLE",
+            "ROBIN",
+            "SPARROW",
+            "PARROT",
+            "PIGEON",
+            "OWL",
+            "HERON",
+            "FALCON",
+            "SWAN",
+            "GOOSE",
+          ],
+        },
+        {
+          title: "Insects",
+          words: [
+            "BEETLE",
+            "FIREFLY",
+            "ANT",
+            "BEE",
+            "WASP",
+            "MOSQUITO",
+            "LOCUST",
+            "MANTIS",
+            "LADYBUG",
+            "GNAT",
+          ],
+        },
+        {
+          title: "Reptiles",
+          words: [
+            "LIZARD",
+            "SNAKE",
+            "TURTLE",
+            "GECKO",
+            "IGUANA",
+            "COBRA",
+            "PYTHON",
+            "ANOLE",
+            "SKINK",
+            "TORTOISE",
+          ],
+        },
+        {
+          title: "Mammals",
+          words: [
+            "LION",
+            "TIGER",
+            "BEAR",
+            "CAMEL",
+            "HORSE",
+            "DONKEY",
+            "WHALE",
+            "DOLPHIN",
+            "BISON",
+            "OTTER",
+          ],
+        },
+        {
+          title: "Fish",
+          words: [
+            "SALMON",
+            "TUNA",
+            "TROUT",
+            "COD",
+            "SARDINE",
+            "HERRING",
+            "ANCHOVY",
+            "CARP",
+            "GUPPY",
+            "MARLIN",
+          ],
+        },
+        {
+          title: "Desserts",
+          words: [
+            "CAKE",
+            "PIE",
+            "COOKIE",
+            "BROWNIE",
+            "DONUT",
+            "MUFFIN",
+            "PUDDING",
+            "GELATO",
+            "SORBET",
+            "TART",
+          ],
+        },
+        {
+          title: "Drinks",
+          words: [
+            "WATER",
+            "JUICE",
+            "COFFEE",
+            "TEA",
+            "SODA",
+            "LEMONADE",
+            "SMOOTHIE",
+            "LATTE",
+            "MOCHA",
+            "COCOA",
+          ],
+        },
+        {
+          title: "Breakfast",
+          words: [
+            "PANCAKE",
+            "WAFFLES",
+            "OMELETTE",
+            "CEREALS",
+            "BACON",
+            "SAUSAGE",
+            "TOAST",
+            "BAGEL",
+            "OATMEAL",
+            "YOGURT",
+          ],
+        },
+        {
+          title: "School",
+          words: [
+            "PENCIL",
+            "ERASER",
+            "NOTEBOOK",
+            "BACKPACK",
+            "TEACHER",
+            "STUDENT",
+            "CLASSROOM",
+            "LIBRARY",
+            "LUNCHBOX",
+            "MARKERS",
+          ],
+        },
+        {
+          title: "Holidays",
+          words: [
+            "EASTER",
+            "DIWALI",
+            "NEWYEAR",
+            "HANUKKAH",
+            "SOLSTICE",
+            "BONFIRE",
+            "HOLI",
+            "RAMADAN",
+            "PURIM",
+            "LANTERN",
+          ],
+        },
+        {
+          title: "Months",
+          words: [
+            "JANUARY",
+            "FEBRUARY",
+            "MARCH",
+            "APRIL",
+            "MAY",
+            "JUNE",
+            "JULY",
+            "AUGUST",
+            "OCTOBER",
+            "DECEMBER",
+          ],
+        },
+        {
+          title: "Weekdays",
+          words: [
+            "MONDAY",
+            "TUESDAY",
+            "THURSDAY",
+            "FRIDAY",
+            "SATURDAY",
+            "SUNDAY",
+          ],
+        },
+        {
+          title: "Body",
+          words: [
+            "HEAD",
+            "HEART",
+            "LUNGS",
+            "BRAIN",
+            "STOMACH",
+            "LIVER",
+            "KIDNEY",
+            "MUSCLE",
+            "SKIN",
+            "BONES",
+          ],
+        },
+        {
+          title: "Health",
+          words: [
+            "CLINIC",
+            "NURSES",
+            "SYMPTOM",
+            "DIAGNOSIS",
+            "THERAPY",
+            "VACCINE",
+            "MEDICINE",
+            "DOSAGE",
+            "BANDAGE",
+            "PLASTER",
+          ],
+        },
+        {
+          title: "Tech Brands",
+          words: [
+            "APPLE",
+            "GOOGLE",
+            "AMAZON",
+            "META",
+            "SAMSUNG",
+            "INTEL",
+            "NVIDIA",
+            "ADOBE",
+            "ORACLE",
+            "CISCO",
+          ],
+        },
+        {
+          title: "Social Media",
+          words: [
+            "TWITTER",
+            "SNAPCHAT",
+            "TIKTOK",
+            "REDDIT",
+            "YOUTUBE",
+            "DISCORD",
+            "WHATSAPP",
+            "TELEGRAM",
+            "FACEBOOK",
+          ],
+        },
+        {
+          title: "Internet",
+          words: [
+            "ROUTERS",
+            "MODEM",
+            "SERVER",
+            "CLIENT",
+            "SOCKET",
+            "PACKET",
+            "DOMAIN",
+            "PROXY",
+            "BROWSER",
+            "CACHE",
+          ],
+        },
+        {
+          title: "Space Missions",
+          words: [
+            "APOLLO",
+            "GEMINI",
+            "MERCURY",
+            "ARTEMIS",
+            "VOYAGER",
+            "PIONEER",
+            "MARINER",
+            "CASSINI",
+            "JUNO",
+            "INSIGHT",
+          ],
+        },
+        {
+          title: "Scientists",
+          words: [
+            "NEWTON",
+            "EINSTEIN",
+            "CURIE",
+            "DARWIN",
+            "TESLA",
+            "FARADAY",
+            "PASTEUR",
+            "BOHR",
+            "MAXWELL",
+            "GALILEO",
+          ],
+        },
+        {
+          title: "Landmarks",
+          words: [
+            "EIFFEL",
+            "PANTHEON",
+            "PYRAMID",
+            "TAJMAHAL",
+            "BIGBEN",
+            "PETRA",
+            "ANGKOR",
+            "SPHINX",
+            "ALHAMBRA",
+          ],
+        },
+        {
+          title: "Mountains",
+          words: [
+            "EVEREST",
+            "ALPS",
+            "ANDES",
+            "HIMALAYA",
+            "DENALI",
+            "FUJI",
+            "ELBRUS",
+            "ATLAS",
+            "ROCKIES",
+            "URALS",
+          ],
+        },
+        {
+          title: "Rivers",
+          words: [
+            "NILE",
+            "AMAZON",
+            "DANUBE",
+            "RHINE",
+            "THAMES",
+            "YANGTZE",
+            "GANGES",
+            "VOLGA",
+            "SEINE",
+            "INDUS",
+          ],
+        },
+        {
+          title: "Seas & Oceans",
+          words: [
+            "PACIFIC",
+            "ATLANTIC",
+            "INDIAN",
+            "ARCTIC",
+            "BALTIC",
+            "REDSEA",
+            "BLACKSEA",
+            "ARABIAN",
+            "CORALSEA",
+          ],
+        },
+        {
+          title: "Materials",
+          words: [
+            "WOOD",
+            "METAL",
+            "PLASTIC",
+            "GLASS",
+            "CERAMIC",
+            "RUBBER",
+            "COTTON",
+            "LEATHER",
+            "SILK",
+            "CONCRETE",
+          ],
+        },
+        {
+          title: "Gemstones",
+          words: [
+            "DIAMOND",
+            "RUBY",
+            "SAPPHIRE",
+            "EMERALD",
+            "TOPAZ",
+            "OPAL",
+            "GARNET",
+            "AMBER",
+            "QUARTZ",
+            "ONYX",
+          ],
+        },
+        {
+          title: "Mythology",
+          words: [
+            "ZEUS",
+            "HERA",
+            "ATHENA",
+            "ARES",
+            "APOLLO",
+            "ARTEMIS",
+            "ODIN",
+            "THOR",
+            "LOKI",
+            "FREYA",
+          ],
+        },
+        {
+          title: "Fantasy",
+          words: [
+            "DRAGON",
+            "ELF",
+            "DWARF",
+            "ORC",
+            "MAGE",
+            "WIZARD",
+            "GOLEM",
+            "FAIRY",
+            "KNIGHT",
+            "SORCERER",
+          ],
+        },
+      ];
+
+      // -------- Generator --------
+      const DIRS = [
+        [1, 0],
+        [-1, 0],
+        [0, 1],
+        [0, -1],
+        [1, 1],
+        [1, -1],
+        [-1, 1],
+        [-1, -1],
+      ];
+      const randInt = (min, max) =>
+        Math.floor(Math.random() * (max - min + 1)) + min;
+      const shuffle = (arr) => {
+        for (let i = arr.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [arr[i], arr[j]] = [arr[j], arr[i]];
+        }
+        return arr;
+      };
+      const pickN = (arr, n) => shuffle([...arr]).slice(0, n);
+      const randomLetter = () =>
+        String.fromCharCode(65 + Math.floor(Math.random() * 26));
+
+      function tryPlaceStraight(grid, size, word) {
+        word = word.toUpperCase();
+        const attempts = 300;
+        for (let a = 0; a < attempts; a++) {
+          const dir = DIRS[Math.floor(Math.random() * DIRS.length)];
+          const sr = randInt(0, size - 1),
+            sc = randInt(0, size - 1);
+          const er = sr + dir[0] * (word.length - 1);
+          const ec = sc + dir[1] * (word.length - 1);
+          if (er < 0 || er >= size || ec < 0 || ec >= size) continue;
+
+          let ok = true,
+            path = [];
+          for (let i = 0; i < word.length; i++) {
+            const r = sr + dir[0] * i,
+              c = sc + dir[1] * i;
+            const cell = grid[r][c];
+            if (cell.letter && cell.letter !== word[i]) {
+              ok = false;
+              break;
+            }
+            path.push([r, c]);
+          }
+          if (!ok) continue;
+
+          for (let i = 0; i < word.length; i++) {
+            const [r, c] = path[i];
+            grid[r][c].letter = word[i];
+          }
+          return { positions: path.map(([r, c]) => ({ row: r, col: c })) };
+        }
+        return null;
+      }
+
+      function generatePuzzle(size = 8) {
+        const theme =
+          THEME_PACKS[Math.floor(Math.random() * THEME_PACKS.length)];
+        const maxWords = Math.min(8, theme.words.length);
+        const numWords = randInt(5, maxWords);
+        const chosen = pickN(theme.words, numWords).map((w) => w.toUpperCase());
+
+        const grid = Array.from({ length: size }, () =>
+          Array.from({ length: size }, () => ({ letter: null }))
+        );
+        const placed = [];
+        for (const w of chosen) {
+          const res = tryPlaceStraight(grid, size, w);
+          if (!res) return generatePuzzle(size); // retry whole puzzle if stuck
+          placed.push({ word: w, positions: res.positions, found: false });
+        }
+
+        // Fill empties
+        for (let r = 0; r < size; r++) {
+          for (let c = 0; c < size; c++) {
+            if (!grid[r][c].letter) grid[r][c].letter = randomLetter();
+          }
+        }
+
+        // Flatten letters
+        const letters = [];
+        for (let r = 0; r < size; r++) {
+          for (let c = 0; c < size; c++) {
+            letters.push(grid[r][c].letter);
+          }
+        }
+
+        return {
+          gridSize: size,
+          letters,
+          words: placed,
+          themeTitle: theme.title,
+        };
+      }
+
+      // Deep clone so "Restart" reloads a clean copy (no found flags carried over)
+      function clonePuzzle(p) {
+        return {
+          gridSize: p.gridSize,
+          letters: [...p.letters],
+          themeTitle: p.themeTitle,
+          words: p.words.map((w) => ({
+            word: w.word,
+            positions: w.positions.map((pos) => ({
+              row: pos.row,
+              col: pos.col,
+            })),
+            found: false,
+          })),
+        };
+      }
+
+      // Build 50-puzzle pool up front
+      (function buildPool() {
+        PUZZLE_POOL = Array.from({ length: 50 }, () => generatePuzzle(8));
+      })();
+
+      // -------- UI Wiring --------
+      startBtn.onclick = () => {
+        splashModal.style.display = "none";
+        currentPuzzleIndex = 0;
+        suppressWinModal = false; // reset
+        data = clonePuzzle(PUZZLE_POOL[currentPuzzleIndex]);
+        loadPuzzle(data);
+        initGrid();
+      };
+
+      restartBtn.onclick = () => {
+        endModal.style.display = "none";
+        suppressWinModal = false; // reset
+        data = clonePuzzle(PUZZLE_POOL[currentPuzzleIndex]);
+        loadPuzzle(data);
+        initGrid();
+      };
+
+      shareBtn.onclick = () => {
+        const text = `I completed Word Hunt! Try it: ${window.location.href}`;
+        if (navigator.share)
+          navigator.share({
+            title: "Word Hunt",
+            text,
+            url: window.location.href,
+          });
+        else
+          window.open(
+            `https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}`
+          );
+      };
+
+      // Hint button toggles the word list panel
+      hintBtn.addEventListener("click", () => {
+        wordPanel.classList.toggle("show");
+        hintBtn.textContent = wordPanel.classList.contains("show")
+          ? "Hide Words"
+          : "Show Words";
+      });
+
+      // Give Up button reveals everything (no congrats modal)
+      giveUpBtn.addEventListener("click", revealAllWords);
+
+      document
+        .getElementById("new-puzzle-button")
+        .addEventListener("click", () => {
+          currentPuzzleIndex = (currentPuzzleIndex + 1) % PUZZLE_POOL.length;
+          suppressWinModal = false; // reset
+          data = clonePuzzle(PUZZLE_POOL[currentPuzzleIndex]);
+          loadPuzzle(data);
+          initGrid();
+          renderWordList(); // keep panel content fresh if open
+        });
+
+      // -------- Load & Render --------
+      function loadPuzzle(p) {
+        gridSize = p.gridSize;
+        letters = p.letters;
+        words = p.words;
+        foundWords = 0;
+
+        document.querySelector(".theme-title").textContent = "TODAY'S THEME";
+        document.querySelector(".theme-content").textContent =
+          p.themeTitle || "Word Hunt";
+        document.getElementById("total-count").textContent = words.length;
+        document.getElementById("found-count").textContent = foundWords;
+        document.querySelector(".theme-word").textContent = "";
+
+        updatePuzzleNumber();
+        renderWordList();
+      }
+
+      function updatePuzzleNumber() {
+        const el = document.getElementById("puzzle-number");
+        el.textContent = `Puzzle ${currentPuzzleIndex + 1} of ${
+          PUZZLE_POOL.length
+        }`;
+      }
+
+      function renderWordList() {
+        wordListEl.innerHTML = "";
+        const sorted = [...words].sort((a, b) => a.word.localeCompare(b.word));
+        for (const w of sorted) {
+          const li = document.createElement("li");
+          li.className = "word-item" + (w.found ? " found" : "");
+          li.dataset.word = w.word;
+          const check = document.createElement("span");
+          check.className = "check";
+          check.textContent = w.found ? "✓" : "";
+          const label = document.createElement("span");
+          label.className = "label";
+          label.textContent = w.word;
+          li.appendChild(check);
+          li.appendChild(label);
+          wordListEl.appendChild(li);
+        }
+      }
+
+      function updateWordListItem(wordStr, isFound) {
+        const item = [...wordListEl.querySelectorAll(".word-item")].find(
+          (el) => el.dataset.word === wordStr
+        );
+        if (!item) return;
+        item.classList.toggle("found", !!isFound);
+        const check = item.querySelector(".check");
+        if (check) check.textContent = isFound ? "✓" : "";
+      }
+
+      function initGrid() {
+        const grid = document.getElementById("puzzle-grid");
+        grid.innerHTML = "";
+        selectedCells = [];
+        currentWord = "";
+
+        // remove any previous non-permanent lines
+        document
+          .querySelectorAll(".line:not(.permanent)")
+          .forEach((l) => l.remove());
+
+        for (let row = 0; row < gridSize; row++) {
+          for (let col = 0; col < gridSize; col++) {
+            const index = row * gridSize + col;
+            const cell = document.createElement("div");
+            cell.className = "cell";
+            cell.setAttribute("data-row", row);
+            cell.setAttribute("data-col", col);
+            cell.textContent = letters[index];
+            cell.addEventListener("click", handleCellClick);
+            grid.appendChild(cell);
+          }
+        }
+      }
+
+      // -------- Gameplay --------
+      function handleCellClick(e) {
+        const row = parseInt(e.target.getAttribute("data-row"), 10);
+        const col = parseInt(e.target.getAttribute("data-col"), 10);
+
+        if (selectedCells.length === 0) {
+          selectCell(row, col);
+        } else {
+          const last = selectedCells[selectedCells.length - 1];
+          if (row === last.row && col === last.col) {
+            checkWord();
+          } else if (isAdjacent(last.row, last.col, row, col)) {
+            selectCell(row, col);
+            drawLine(last.row, last.col, row, col);
+          } else {
+            resetSelection();
+            selectCell(row, col);
+          }
+        }
+      }
+
+      function isAdjacent(r1, c1, r2, c2) {
+        const dr = Math.abs(r1 - r2),
+          dc = Math.abs(c1 - c2);
+        return dr <= 1 && dc <= 1 && !(dr === 0 && dc === 0);
+      }
+
+      function selectCell(r, c) {
+        selectedCells.push({ row: r, col: c });
+        document
+          .querySelector(`.cell[data-row="${r}"][data-col="${c}"]`)
+          .classList.add("selected");
+        updateCurrentWord();
+      }
+
+      function updateCurrentWord() {
+        currentWord = selectedCells
+          .map((cell) => letters[cell.row * gridSize + cell.col])
+          .join("");
+        document.querySelector(".theme-word").textContent = currentWord;
+      }
+
+      function checkWord() {
+        const match = words.find((w) => !w.found && w.word === currentWord);
+        if (match) markWordAsFound(match);
+        else resetSelection();
+      }
+
+      function markWordAsFound(w) {
+        w.found = true;
+        foundWords++;
+        updateFoundCount();
+
+        w.positions.forEach((pos) => {
+          document
+            .querySelector(
+              `.cell[data-row="${pos.row}"][data-col="${pos.col}"]`
+            )
+            .classList.add("found");
+        });
+
+        for (let i = 0; i < w.positions.length - 1; i++) {
+          const s = w.positions[i],
+            e = w.positions[i + 1];
+          drawLine(s.row, s.col, e.row, e.col, true);
+        }
+
+        // Update list UI for this word
+        updateWordListItem(w.word, true);
+
+        resetSelection();
+
+        // Only show the end modal if we are NOT suppressing it
+        if (foundWords === words.length && !suppressWinModal) {
+          setTimeout(() => {
+            endModal.style.display = "flex";
+          }, 500);
+        }
+      }
+
+      function updateFoundCount() {
+        document.getElementById("found-count").textContent = foundWords;
+      }
+
+      function resetSelection() {
+        document.querySelectorAll(".cell.selected").forEach((c) => {
+          if (!c.classList.contains("found")) c.classList.remove("selected");
+        });
+        document
+          .querySelectorAll(".line:not(.permanent)")
+          .forEach((l) => l.remove());
+        selectedCells = [];
+        currentWord = "";
+        document.querySelector(".theme-word").textContent = "";
+      }
+
+      function drawLine(sr, sc, er, ec, permanent = false) {
+        const gc = document.querySelector(".grid-container");
+        const sCell = document.querySelector(
+          `.cell[data-row="${sr}"][data-col="${sc}"]`
+        );
+        const eCell = document.querySelector(
+          `.cell[data-row="${er}"][data-col="${ec}"]`
+        );
+        const sRect = sCell.getBoundingClientRect();
+        const eRect = eCell.getBoundingClientRect();
+        const gRect = gc.getBoundingClientRect();
+
+        const sx = sRect.left + sRect.width / 2 - gRect.left;
+        const sy = sRect.top + sRect.height / 2 - gRect.top;
+        const ex = eRect.left + eRect.width / 2 - gRect.left;
+        const ey = eRect.top + eRect.height / 2 - gRect.top;
+
+        const len = Math.sqrt((ex - sx) ** 2 + (ey - sy) ** 2);
+        const angle = (Math.atan2(ey - sy, ex - sx) * 180) / Math.PI;
+
+        const line = document.createElement("div");
+        line.className = "line";
+        if (permanent) line.classList.add("permanent");
+        line.style.width = `${len}px`;
+        line.style.left = `${sx}px`;
+        line.style.top = `${sy}px`;
+        line.style.transform = `rotate(${angle}deg)`;
+        gc.appendChild(line);
+      }
+
+      // ---- GIVE UP: reveal everything at once (no win modal) ----
+      function revealAllWords() {
+        // Set the flag to suppress any win modal caused by completing the puzzle
+        suppressWinModal = true;
+
+        // If already complete, just return quietly (no modal)
+        const remaining = words.filter((w) => !w.found);
+        if (remaining.length === 0) {
+          return;
+        }
+
+        // Remove any temp selection/lines
+        document
+          .querySelectorAll(".line:not(.permanent)")
+          .forEach((l) => l.remove());
+        selectedCells = [];
+        currentWord = "";
+        document.querySelector(".theme-word").textContent = "";
+
+        for (const w of remaining) {
+          w.found = true;
+          // mark cells
+          w.positions.forEach((pos) => {
+            document
+              .querySelector(
+                `.cell[data-row="${pos.row}"][data-col="${pos.col}"]`
+              )
+              .classList.add("found");
+          });
+          // draw permanent path
+          for (let i = 0; i < w.positions.length - 1; i++) {
+            const s = w.positions[i],
+              e = w.positions[i + 1];
+            drawLine(s.row, s.col, e.row, e.col, true);
+          }
+          updateWordListItem(w.word, true);
+        }
+        foundWords += remaining.length;
+        updateFoundCount();
+
+        // Do NOT show the end modal here.
+        // Leave the board fully revealed with the count updated.
+      }
+    </script>
+  </body>
+</html>

@@ -1,0 +1,546 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="description" content="Sudoku puzzle game from the Lift and Shift Foundation.">
+    <meta name="keywords" content="sudoku, puzzle, game, lift and shift">
+    <meta name="author" content="Lift and Shift Foundation">
+    <meta name="robots" content="index, follow">
+    <meta http-equiv="X-UA-Compatible" content="ie=edge">
+    <link rel="canonical" href="https://play.weliftandshift.org/games/sudoku/">
+    <meta property = "og:title" content = "Sudoku Puzzle">
+    <meta property = "og:description" content = "Sudoku puzzle game from the Lift and Shift Foundation.">
+    <meta property = "og:image" content = "https://play.weliftandshift.org/games/sudoku/sudokuPreview.jpg">
+    <meta property = "og:url" content = "https://play.weliftandshift.org/games/sudoku/">
+    <meta property = "og:type" content = "website">
+    <meta property = "og:site_name" content = "Lift and Shift Foundation">
+
+    <title>Sudoku Puzzle</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 0;
+            padding: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-start;
+            background-color: #f4f4f4;
+            min-height: 100vh;
+        }
+
+        .header {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            width: 90%;
+            max-width: 400px;
+            margin: 10px auto;
+        }
+
+        .header .title {
+            font-size: 1.2em;
+            font-weight: bold;
+       }
+
+        .timer {
+            font-size: 1em;
+            color: #666;
+        }
+
+        .sudoku-grid {
+            display: grid;
+            grid-template-columns: repeat(9, 1fr);
+            grid-gap: 0;
+            width: 90%;
+            max-width: 400px;
+            background-color: #333;
+            border: 2px solid #444; /* Add border to the entire grid */
+        }
+
+        .sudoku-cell {
+            width: 100%;
+            padding-top: 100%; /* Makes cells square */
+            position: relative;
+            background-color: #222;
+            color: white;
+            font-size: 1.5em;
+            text-align: center;
+            border: 1px solid #444;
+            box-sizing: border-box;
+        }
+
+        .sudoku-cell.invalid {
+            color: #f00;
+        }
+
+        /* Add borders to separate 3x3 subgrids */
+        .sudoku-cell:nth-child(3n+1) {
+            border-left: 2px solid #557;
+        }
+
+        .sudoku-cell:nth-child(3n) {
+            border-right: 2px solid #557;
+        }
+
+        .sudoku-cell:nth-child(n+19):nth-child(-n+27),
+        .sudoku-cell:nth-child(n+46):nth-child(-n+54) {
+            border-bottom: 2px solid #557;
+        }
+
+        .sudoku-cell:nth-child(n+55):nth-child(-n+63),
+        .sudoku-cell:nth-child(n+28):nth-child(-n+36) {
+            border-top: 2px solid #557;
+        }
+
+        .sudoku-cell span {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+        }
+
+        .sudoku-cell.selected {
+            background-color: #555;
+            border-color: #888;
+        }
+
+        .sudoku-cell.non-editable {
+            background-color: #313131;
+            pointer-events: none; /* Prevent editing */
+        }
+
+        .input-panel {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            grid-gap: 5px;
+            width: 90%;
+            max-width: 400px;
+            margin-top: 20px;
+        }
+
+        .input-button {
+            padding: 20px 0;
+            font-size: 1.5em;
+            background-color: #333;
+            color: white;
+            text-align: center;
+            border: 1px solid #444;
+            cursor: pointer;
+        }
+
+        .input-button:hover {
+            background-color: #444;
+        }
+
+        .mode-toggle {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            width: 90%;
+            max-width: 400px;
+            margin: 10px 0;
+        }
+
+        .mode-toggle select {
+            background: none;
+            border: 1px solid #333;
+            padding: 3px 0 3px 3px;
+            border-radius: 5px;
+            font-size: 1em;
+            color: #333;
+            cursor: pointer;
+        }
+
+        .mode-toggle select:focus {
+            outline: none;
+            /*border: 1px solid transparent;*/
+        }
+
+        .modal {
+            display: none; /* Hidden by default */
+            position: fixed; /* Stay in place */
+            z-index: 1; /* Sit on top */
+            left: 0;
+            top: 0;
+            width: 100%; /* Full width */
+            height: 100%; /* Full height */
+            overflow: auto; /* Enable scroll if needed */
+            background-color: rgb(0,0,0); /* Fallback color */
+            background-color: rgba(0,0,0,0.4); /* Black w/ opacity */
+        }
+
+        .modal-content {
+            background-color: #fefefe;
+            margin: 0 auto;
+            padding: 0px;
+            border: none;
+            width: 100vw;
+            max-width: 100vw;
+            height: 100vh;
+            text-align: center;
+            overflow-y: auto;
+        }
+
+        .modal-button {
+            position: relative;
+            padding: 10px 20px;
+            margin: 20px;
+            top: 40%;
+            background-color: #333;
+            color: white;
+            border: none;
+            cursor: pointer;
+        }
+
+        .modal-button:hover {
+            background-color: #444;
+        }
+
+        .modal-message {
+            font-size: 1.5em;
+            top: 30%;
+            position: relative;
+        }
+    </style>
+</head>
+<body>
+    <div id="modal" class="modal">
+        <div class="modal-content">
+            <div id="modal-message" class="modal-message">Select difficulty to begin the game!</div>
+            <button id="easy-button" class="modal-button">Easy</button>
+            <button id="medium-button" class="modal-button">Medium</button>
+            <button id="hard-button" class="modal-button">Hard</button>
+        </div>
+    </div>
+    <div class="header">
+        <div class="title" id="title">Medium</div>
+    </div>
+
+    <div class="sudoku-grid">
+        <!-- Placeholder cells -->
+        <div class="sudoku-cell"><span>5</span></div>
+        <div class="sudoku-cell"></div>
+        <div class="sudoku-cell"><span>7</span></div>
+    </div>
+
+    <div class="mode-toggle">
+        <select id="puzzle-options">
+            <option value="">Options</option>
+            <option value="reset-puzzle">Reset Puzzle</option>
+            <option value="reveal-cell">Reveal Cell</option>
+            <option value="reveal-puzzle">Reveal Puzzle</option>
+        </select>
+        <div class="timer">00:00</div>
+    </div>
+
+    <div class="input-panel">
+        <div class="input-button">1</div>
+        <div class="input-button">2</div>
+        <div class="input-button">3</div>
+        <div class="input-button">4</div>
+        <div class="input-button">5</div>
+        <div class="input-button">6</div>
+        <div class="input-button">7</div>
+        <div class="input-button">8</div>
+        <div class="input-button">9</div>
+        <div class="input-button">X</div>
+    </div>
+
+</body>
+<script>
+const sudokuGrid = document.querySelector('.sudoku-grid');
+const inputButtons = document.querySelectorAll('.input-button');
+const timer = document.querySelector('.timer');
+const puzzleOptions = document.getElementById('puzzle-options');
+const modal = document.getElementById('modal');
+const modalMessage = document.getElementById('modal-message');
+const easyButton = document.getElementById('easy-button');
+const mediumButton = document.getElementById('medium-button');
+const hardButton = document.getElementById('hard-button');
+
+let startGrid = [
+    [5, 3, 0, 0, 7, 0, 0, 0, 0],
+    [6, 0, 0, 1, 9, 5, 0, 0, 0],
+    [0, 9, 8, 0, 0, 0, 0, 6, 0],
+    [8, 0, 0, 0, 6, 0, 0, 0, 3],
+    [4, 0, 0, 8, 0, 3, 0, 0, 1],
+    [7, 0, 0, 0, 2, 0, 0, 0, 6],
+    [0, 6, 0, 0, 0, 0, 2, 8, 0],
+    [0, 0, 0, 4, 1, 9, 0, 0, 5],
+    [0, 0, 0, 0, 8, 0, 0, 7, 9]
+];
+
+let sudoku = [
+    [5, 3, 0, 0, 7, 0, 0, 0, 0],
+    [6, 0, 0, 1, 9, 5, 0, 0, 0],
+    [0, 9, 8, 0, 0, 0, 0, 6, 0],
+    [8, 0, 0, 0, 6, 0, 0, 0, 3],
+    [4, 0, 0, 8, 0, 3, 0, 0, 1],
+    [7, 0, 0, 0, 2, 0, 0, 0, 6],
+    [0, 6, 0, 0, 0, 0, 2, 8, 0],
+    [0, 0, 0, 4, 1, 9, 0, 0, 5],
+    [0, 0, 0, 0, 8, 0, 0, 7, 9]
+];
+
+let solution = [
+    [5, 3, 4, 6, 7, 8, 9, 1, 2],
+    [6, 7, 2, 1, 9, 5, 3, 4, 8],
+    [1, 9, 8, 3, 4, 2, 5, 6, 7],
+    [8, 5, 9, 7, 6, 1, 4, 2, 3],
+    [4, 2, 6, 8, 5, 3, 7, 9, 1],
+    [7, 1, 3, 9, 2, 4, 8, 5, 6],
+    [9, 6, 1, 5, 3, 7, 2, 8, 4],
+    [2, 8, 7, 4, 1, 9, 6, 3, 5],
+    [3, 4, 5, 2, 8, 6, 1, 7, 9]
+];
+
+let selectedCell = null;
+let time = 0;
+let interval;
+
+// Show a modal to start the game
+modal.style.display = 'block';
+
+easyButton.addEventListener('click', () => {
+    startSudoku('easy');
+});
+
+mediumButton.addEventListener('click', () => {
+    startSudoku('medium');
+});
+
+hardButton.addEventListener('click', () => {
+    startSudoku('hard');
+});
+
+function startSudoku(difficulty) {
+    modal.style.display = 'none';
+    loadPuzzle(difficulty)
+        .then(() => {
+            // Initialize the grid
+            console.log(startGrid);
+            renderInitialSudoku();
+            timer.textContent = '00:00';
+            startTimer();
+            document.getElementById('title').innerHTML = difficulty.charAt(0).toUpperCase() + difficulty.slice(1);
+        })
+        .catch(error => console.error('Error starting Sudoku: ', error));
+}
+
+function loadPuzzle(difficulty) {
+    return fetch(`/api/sudoku?difficulty=${difficulty}`)
+        .then(response => response.json())
+        .then(puzzle => {
+            startGrid = puzzle.starting;
+            sudoku = puzzle.starting.map(row => row.slice());
+            solution = puzzle.solution;
+        })
+        .catch(error => console.error('Error loading puzzle: ', error));
+}
+
+function renderInitialSudoku() {
+    sudokuGrid.innerHTML = '';
+    startGrid.forEach((row, rowIndex) => {
+        row.forEach((cell, cellIndex) => {
+            const cellElement = document.createElement('div');
+            cellElement.classList.add('sudoku-cell');
+            cellElement.dataset.row = rowIndex;
+            cellElement.dataset.col = cellIndex;
+            if (cell !== 0) {
+                cellElement.innerHTML = `<span>${cell}</span>`;
+                cellElement.classList.add('non-editable');
+            }
+            sudokuGrid.appendChild(cellElement);
+        });
+    });
+}
+
+function isValidNumber(sudoku, row, col, num) {
+    // Check the row
+    for (let x = 0; x < 9; x++) {
+        if (sudoku[row][x] === num) {
+            return false;
+        }
+    }
+
+    // Check the column
+    for (let y = 0; y < 9; y++) {
+        if (sudoku[y][col] === num) {
+            return false;
+        }
+    }
+
+    // Check the 3x3 subgrid
+    const startRow = Math.floor(row / 3) * 3;
+    const startCol = Math.floor(col / 3) * 3;
+    for (let i = 0; i < 3; i++) {
+        for (let j = 0; j < 3; j++) {
+            if (sudoku[startRow + i][startCol + j] === num) {
+                return false;
+            }
+        }
+    }
+
+    return true;
+}
+
+function updateCellUI(row, col, value) {
+    const cellElement = document.querySelector(
+        `.sudoku-cell[data-row='${row}'][data-col='${col}']`
+    );
+    if (cellElement) {
+        cellElement.innerHTML = value !== 0 ? `<span>${value}</span>` : '';
+    }
+    if (checkPuzzle()) {
+        solvedPuzzle();
+    }
+}
+
+function solvedPuzzle() {
+    clearInterval(interval);
+    modalMessage.textContent = `Congratulations! You solved the puzzle in ${timer.textContent}!`;
+    modal.style.display = 'block';
+
+    // Add share buttons
+    const shareContainer = document.createElement('div');
+    shareContainer.style.marginTop = '20px';
+
+    // Web Share API (mobile-friendly)
+    if (navigator.share) {
+        const webShareButton = document.createElement('button');
+        webShareButton.textContent = 'Share';
+        webShareButton.classList.add('modal-button');
+        webShareButton.onclick = () => {
+            navigator.share({
+                title: 'Sudoku Puzzle',
+                text: `I solved the Sudoku puzzle in ${timer.textContent}!`,
+                url: window.location.href
+            });
+        };
+        shareContainer.appendChild(webShareButton);
+    }
+
+    // Threads
+    const threadsButton = document.createElement('button');
+    threadsButton.textContent = 'Share on Threads';
+    threadsButton.classList.add('modal-button');
+    threadsButton.onclick = () => {
+        const text = encodeURIComponent(`I solved the Sudoku puzzle in ${timer.textContent}! ${window.location.href}`);
+        // Try to open app if possible
+        window.location.href = `threads://share?text=${text}`;
+        setTimeout(() => {
+            window.open(`https://www.threads.net/share?text=${text}`, '_blank');
+        }, 500);
+    };
+    shareContainer.appendChild(threadsButton);
+
+    // Bluesky
+    const blueskyButton = document.createElement('button');
+    blueskyButton.textContent = 'Share on Bluesky';
+    blueskyButton.classList.add('modal-button');
+    blueskyButton.onclick = () => {
+        const text = encodeURIComponent(`I solved the Sudoku puzzle in ${timer.textContent}! ${window.location.href}`);
+        window.open(`https://bsky.app/compose?text=${text}`, '_blank');
+    };
+    shareContainer.appendChild(blueskyButton);
+
+    modalMessage.appendChild(shareContainer);
+}
+
+sudokuGrid.addEventListener('click', (event) => {
+    if (event.target.classList.contains('sudoku-cell')) {
+        document.querySelectorAll('.sudoku-cell').forEach(cell => cell.classList.remove('selected'));
+        selectedCell = event.target;
+        selectedCell.classList.add('selected');
+    }
+});
+
+inputButtons.forEach((button, index) => {
+    button.addEventListener('click', () => {
+        if (selectedCell && !selectedCell.classList.contains('non-editable')) {
+            const row = selectedCell.dataset.row;
+            const col = selectedCell.dataset.col;
+            const value = button.textContent === 'X' ? 0 : index + 1;
+            if (value === 0 || isValidNumber(sudoku, row, col, value)) {
+                sudoku[row][col] = value;
+                updateCellUI(row, col, value);
+                cellElement = document.querySelector(
+                    `.sudoku-cell[data-row='${row}'][data-col='${col}']`
+                );
+                cellElement.classList.remove('invalid');
+            } else {
+                sudoku[row][col] = value;
+                updateCellUI(row, col, value);
+                cellElement = document.querySelector(
+                    `.sudoku-cell[data-row='${row}'][data-col='${col}']`
+                );
+                cellElement.classList.add('invalid');
+                /*setTimeout(() => {
+                    cellElement.classList.remove('invalid');
+                }, 1000);*/
+            }
+        }
+    });
+});
+
+function startTimer() {
+    time = 0;
+    interval = setInterval(() => {
+        time++;
+        const minutes = Math.floor(time / 60).toString().padStart(2, '0');
+        const seconds = (time % 60).toString().padStart(2, '0');
+        timer.textContent = `${minutes}:${seconds}`;
+    }, 1000);
+}
+
+puzzleOptions.addEventListener('change', () => {
+    const option = puzzleOptions.value;
+    if (option === 'reveal-cell' && selectedCell) {
+        const row = selectedCell.dataset.row;
+        const col = selectedCell.dataset.col;
+        revealCell(row, col);
+    } else if (option === 'reveal-puzzle') {
+        revealPuzzle();
+    } else if (option === 'reset-puzzle') {
+        renderInitialSudoku();
+    }
+    puzzleOptions.value = ''; // Reset dropdown
+});
+
+// Check if the entire puzzle is correct
+function checkPuzzle() {
+    for (let row = 0; row < 9; row++) {
+        for (let col = 0; col < 9; col++) {
+            if (sudoku[row][col] !== solution[row][col]) {
+                return false; // Found an incorrect cell
+            }
+        }
+    }
+    return true; // Puzzle is correct
+}
+
+// Check a single cell
+function checkCell(row, col) {
+    return sudoku[row][col] === solution[row][col];
+}
+
+// Reveal the entire puzzle
+function revealPuzzle() {
+    for (let row = 0; row < 9; row++) {
+        for (let col = 0; col < 9; col++) {
+            sudoku[row][col] = solution[row][col];
+            updateCellUI(row, col, solution[row][col]);
+        }
+    }
+}
+
+// Reveal a single cell
+function revealCell(row, col) {
+    sudoku[row][col] = solution[row][col];
+    updateCellUI(row, col, solution[row][col]);
+}
+
+</script>
+</html>

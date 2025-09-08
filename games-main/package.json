@@ -1,0 +1,7 @@
+{
+  "name": "test-worker",
+  "version": "1.0.0",
+  "devDependencies": {
+    "wrangler": "^4.33.0"
+  }
+}

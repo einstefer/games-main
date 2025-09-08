@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta charset="UTF-8">
+  <title>2048 Game</title>
+  <style>
+    .modal {
+      display: none;
+      position: fixed;
+      z-index: 10;
+      left: 0; top: 0;
+      width: 100vw; height: 100vh;
+      background: rgba(0,0,0,0.5);
+      justify-content: center;
+      align-items: center;
+    }
+    .modal-content {
+      background: #fff;
+      padding: 30px 20px;
+      border-radius: 10px;
+      text-align: center;
+      max-width: 90vw;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.2);
+    }
+    .modal-btn {
+      margin: 10px 8px;
+      padding: 12px 24px;
+      font-size: 1.2em;
+      border-radius: 6px;
+      border: none;
+      background: #bbada0;
+      color: #fff;
+      cursor: pointer;
+    }
+    .modal-btn:active {
+      background: #a89c8a;
+    }
+    #touch-controls {
+      display: none;
+      margin: 18px 0;
+    }
+    #touch-controls button {
+      font-size: 2em;
+      padding: 18px 24px;
+      margin: 0 8px 8px 8px;
+      border-radius: 8px;
+      border: none;
+      background: #bbada0;
+      color: #fff;
+      cursor: pointer;
+    }
+    body {
+      font-family: Arial, sans-serif;
+      background: #f8f8f8;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-height: 100vh;
+    }
+
+    h1 {
+      margin-top: 30px;
+      font-size: 36px;
+    }
+
+    #score {
+      font-size: 22px;
+      margin: 10px 0;
+    }
+
+    #game {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      background-color: #bbada0;
+      padding: 10px;
+      border-radius: 10px;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+      margin-bottom: 20px;
+      width: 90vw; 
+      max-width: 600px;
+      aspect-ratio: 1 / 1;
+    }
+
+    .tile {
+      background: #ccc0b3;
+      font-size: 2rem;
+      font-weight: bold;
+      border-radius: 5px;
+      color: #333;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      aspect-ratio: 1 / 1;
+    }
+
+    .tile[data-val="0"] {
+      background: #eee4da;
+      color: transparent;
+    }
+
+    #game-over {
+      font-size: 28px;
+      color: red;
+      margin-top: 10px;
+    }
+  </style>
+</head>
+<body>
+  <div id="splash-modal" class="modal">
+    <div class="modal-content">
+      <h2>Welcome to 2048!</h2>
+      <p>Swipe or use arrow keys to move tiles.<br>Merge numbers to reach 2048.<br>Try to get the highest score!</p>
+      <button id="start-btn" class="modal-btn">Start Game</button>
+    </div>
+  </div>
+  <div id="gameover-modal" class="modal">
+    <div class="modal-content">
+      <h2 id="gameover-title">Game Over!</h2>
+      <div id="final-score"></div>
+      <button id="share-btn" class="modal-btn">Share</button>
+      <button id="restart-btn" class="modal-btn">Restart</button>
+    </div>
+  </div>
+
+  <h1>2048 Game</h1>
+  <div id="score">Score: 0</div>
+  <div id="game"></div>
+  <div id="touch-controls">
+    <div style="display: flex; justify-content: center;">
+      <button data-dir="up">▲</button>
+    </div>
+    <div style="display: flex; justify-content: center;">
+      <button data-dir="left">◀</button>
+      <button data-dir="down">▼</button>
+      <button data-dir="right">▶</button>
+    </div>
+  </div>
+
+  <script>
+    // Show splash modal at start
+    const splashModal = document.getElementById('splash-modal');
+    const startBtn = document.getElementById('start-btn');
+    splashModal.style.display = 'flex';
+    startBtn.onclick = () => {
+      splashModal.style.display = 'none';
+      init();
+    };
+
+    // Game over modal
+    const gameoverModal = document.getElementById('gameover-modal');
+    const gameoverTitle = document.getElementById('gameover-title');
+    const finalScore = document.getElementById('final-score');
+    const shareBtn = document.getElementById('share-btn');
+    const restartBtn = document.getElementById('restart-btn');
+    restartBtn.onclick = () => {
+      gameoverModal.style.display = 'none';
+      resetGame();
+    };
+    shareBtn.onclick = () => {
+      const text = `I scored ${score} in 2048! Try it: ${window.location.href}`;
+      if (navigator.share) {
+        navigator.share({ title: '2048 Game', text, url: window.location.href });
+      } else {
+        window.open(`https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}`);
+      }
+    };
+    const game = document.getElementById("game");
+    const scoreDisplay = document.getElementById("score");
+    const gameOverText = document.getElementById("game-over");
+
+    let board = Array.from({ length: 4 }, () => Array(4).fill(0));
+    // Touch controls for mobile
+    function isMobile() {
+      return /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
+    }
+
+    // Always listen for keydown events (desktop)
+    document.addEventListener("keydown", handleKey);
+    if (isMobile()) {
+      document.getElementById('touch-controls').style.display = 'block';
+    }
+    // Simplify mobile controls - just use click events
+    document.querySelectorAll('#touch-controls button').forEach(btn => {
+      btn.addEventListener('click', function(e) {
+        e.preventDefault();
+        const dir = btn.getAttribute('data-dir');
+        let key;
+        if (dir === 'up') key = 'ArrowUp';
+        if (dir === 'down') key = 'ArrowDown';
+        if (dir === 'left') key = 'ArrowLeft';
+        if (dir === 'right') key = 'ArrowRight';
+        
+        // Dispatch the keyboard event
+        const keyEvent = new KeyboardEvent('keydown', { 
+          key: key,
+          code: key,
+          bubbles: true
+        });
+        document.dispatchEvent(keyEvent);
+      });
+    });
+    let score = 0;
+
+    function init() {
+  board = Array.from({ length: 4 }, () => Array(4).fill(0));
+  score = 0;
+  addRandomTile();
+  addRandomTile();
+  render();
+  gameOverText.textContent = "";
+  // document.addEventListener("keydown", handleKey); // Removed duplicate
+    }
+
+    function render() {
+      game.innerHTML = "";
+      board.flat().forEach(val => {
+        const tile = document.createElement("div");
+        tile.className = "tile";
+        tile.dataset.val = val;
+        tile.textContent = val !== 0 ? val : "";
+        game.appendChild(tile);
+      });
+      scoreDisplay.textContent = "Score: " + score;
+    }
+
+    function handleKey(e) {
+      const key = e.key.toLowerCase();
+      if (key === "arrowup" || key === "w") moveUp();
+      else if (key === "arrowdown" || key === "s") moveDown();
+      else if (key === "arrowleft" || key === "a") moveLeft();
+      else if (key === "arrowright" || key === "d") moveRight();
+    }
+
+    function moveLeft() {
+      let moved = false;
+      for (let r = 0; r < 4; r++) {
+        let row = board[r].filter(val => val !== 0);
+        for (let i = 0; i < row.length - 1; i++) {
+          if (row[i] === row[i + 1]) {
+            row[i] *= 2;
+            score += row[i];
+            row[i + 1] = 0;
+          }
+        }
+        row = row.filter(val => val !== 0);
+        while (row.length < 4) row.push(0);
+        if (!arraysEqual(board[r], row)) moved = true;
+        board[r] = row;
+      }
+      if (moved) afterMove();
+    }
+
+    function moveRight() {
+      let moved = false;
+      for (let r = 0; r < 4; r++) {
+        let row = board[r].filter(val => val !== 0).reverse();
+        for (let i = 0; i < row.length - 1; i++) {
+          if (row[i] === row[i + 1]) {
+            row[i] *= 2;
+            score += row[i];
+            row[i + 1] = 0;
+          }
+        }
+        row = row.filter(val => val !== 0);
+        while (row.length < 4) row.push(0);
+        row.reverse();
+        if (!arraysEqual(board[r], row)) moved = true;
+        board[r] = row;
+      }
+      if (moved) afterMove();
+    }
+
+    function moveUp() {
+      let moved = false;
+      for (let c = 0; c < 4; c++) {
+        let col = [];
+        for (let r = 0; r < 4; r++) col.push(board[r][c]);
+        col = col.filter(val => val !== 0);
+        for (let i = 0; i < col.length - 1; i++) {
+          if (col[i] === col[i + 1]) {
+            col[i] *= 2;
+            score += col[i];
+            col[i + 1] = 0;
+          }
+        }
+        col = col.filter(val => val !== 0);
+        while (col.length < 4) col.push(0);
+        for (let r = 0; r < 4; r++) {
+          if (board[r][c] !== col[r]) moved = true;
+          board[r][c] = col[r];
+        }
+      }
+      if (moved) afterMove();
+    }
+
+    function moveDown() {
+      let moved = false;
+      for (let c = 0; c < 4; c++) {
+        let col = [];
+        for (let r = 3; r >= 0; r--) col.push(board[r][c]);
+        col = col.filter(val => val !== 0);
+        for (let i = 0; i < col.length - 1; i++) {
+          if (col[i] === col[i + 1]) {
+            col[i] *= 2;
+            score += col[i];
+            col[i + 1] = 0;
+          }
+        }
+        col = col.filter(val => val !== 0);
+        while (col.length < 4) col.push(0);
+        for (let r = 3; r >= 0; r--) {
+          const val = col[3 - r];
+          if (board[r][c] !== val) moved = true;
+          board[r][c] = val;
+        }
+      }
+      if (moved) afterMove();
+    }
+
+    function arraysEqual(a, b) {
+      return a.length === b.length && a.every((v, i) => v === b[i]);
+    }
+
+    function afterMove() {
+      addRandomTile();
+      render();
+      if (!canMove()) {
+        document.removeEventListener("keydown", handleKey);
+        finalScore.textContent = `Score: ${score}`;
+        gameoverModal.style.display = 'flex';
+      }
+    }
+
+    function addRandomTile() {
+      const empty = [];
+      for (let r = 0; r < 4; r++) {
+        for (let c = 0; c < 4; c++) {
+          if (board[r][c] === 0) empty.push([r, c]);
+        }
+      }
+      if (empty.length === 0) return;
+      const [r, c] = empty[Math.floor(Math.random() * empty.length)];
+      board[r][c] = Math.random() < 0.75 ? 2 : 4;
+    }
+
+
+    function resetGame() {
+      board = Array.from({ length: 4 }, () => Array(4).fill(0));
+      score = 0;
+      addRandomTile();
+      addRandomTile();
+      render();
+      gameOverText.textContent = "";
+      gameoverModal.style.display = 'none';
+      document.addEventListener("keydown", handleKey);
+    }
+
+    function canMove() {
+      for (let r = 0; r < 4; r++) {
+        for (let c = 0; c < 4; c++) {
+          if (board[r][c] === 0) return true;
+          if (r < 3 && board[r][c] === board[r + 1][c]) return true;
+          if (c < 3 && board[r][c] === board[r][c + 1]) return true;
+        }
+      }
+      return false;
+    }
+
+    init();
+  </script>
+
+</body>
+</html>
